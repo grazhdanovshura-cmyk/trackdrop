@@ -1,15 +1,14 @@
 import crypto from "node:crypto";
 
-export function json(statusCode, body, extraHeaders = {}) {
-  return {
-    statusCode,
+export function json(status, body, extraHeaders = {}) {
+  return new Response(JSON.stringify(body), {
+    status,
     headers: {
       "Content-Type": "application/json; charset=utf-8",
       "Cache-Control": "no-store",
       ...extraHeaders
-    },
-    body: JSON.stringify(body)
-  };
+    }
+  });
 }
 
 export function env(name) {
@@ -25,11 +24,12 @@ export function signSession(payload) {
   return `${encoded}.${signature}`;
 }
 
-export function verifySession(event) {
-  const cookieHeader = event.headers?.cookie || event.headers?.Cookie || "";
-  const cookie = cookieHeader.split(";").map(x => x.trim()).find(x => x.startsWith("td_session="));
-  if (!cookie) return false;
-  const token = cookie.slice("td_session=".length);
+export function verifySession(request) {
+  const cookieHeader = request.headers.get("cookie") || "";
+  const cookiePart = cookieHeader.split(";").map(x => x.trim()).find(x => x.startsWith("td_session="));
+  if (!cookiePart) return false;
+
+  const token = cookiePart.slice("td_session=".length);
   const [encoded, supplied] = token.split(".");
   if (!encoded || !supplied) return false;
 
@@ -69,9 +69,9 @@ export async function supabase(path, options = {}) {
   return body ? JSON.parse(body) : null;
 }
 
-export function parseBody(event) {
+export async function parseBody(request) {
   try {
-    return JSON.parse(event.body || "{}");
+    return await request.json();
   } catch {
     return null;
   }
