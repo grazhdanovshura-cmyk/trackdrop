@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111827">
+<title>TRACKDROP — Школьная дискотека</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--card:#151d31;--muted:#aab5ca;--line:#2b3852;--blue:#3478f6;--white:#f7f9ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#1b2b4c 0,#0b1020 58%);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;color:var(--white);min-height:100vh;padding:28px 16px}
+main{max-width:620px;margin:0 auto}.hero,.panel{background:rgba(21,29,49,.96);border:1px solid var(--line);border-radius:22px;padding:24px;box-shadow:0 18px 55px #0005}
+.eyebrow{display:inline-block;background:#163b31;color:#8ef0c2;border-radius:30px;padding:5px 11px;font-size:12px;font-weight:700;letter-spacing:.04em}
+h1{font-size:42px;letter-spacing:.08em;margin:12px 0 0}h2{font-size:23px;margin:4px 0 0}.date{font-size:32px;font-weight:800;margin:8px 0}.muted{color:var(--muted)}
+form{margin-top:20px}.field{margin:16px 0}label{display:block;font-weight:700;margin-bottom:7px}.req{color:#ffb5a8;font-size:12px;margin-left:6px}
+input,textarea{width:100%;padding:14px 15px;border:1px solid var(--line);border-radius:12px;background:#0d1527;color:var(--white);font:inherit;outline:none}
+input:focus,textarea:focus{border-color:#6497ff;box-shadow:0 0 0 3px #3478f633}textarea{min-height:94px;resize:vertical}
+.rules{margin-top:20px;padding:16px;border:1px solid var(--line);border-radius:14px;background:#10192b}.rules h3{margin:0 0 8px}.rules ul{margin:8px 0;padding-left:20px}.consent{font-size:13px;color:var(--muted);margin:14px 0}
+button{border:0;border-radius:13px;background:var(--blue);color:white;font-weight:800;font-size:16px;padding:15px 18px;width:100%;cursor:pointer}button:disabled{opacity:.6;cursor:wait}
+#message{margin-top:14px;padding:12px;border-radius:10px;display:none}#message.ok{display:block;background:#123b31;color:#a6f2d1}#message.err{display:block;background:#48252c;color:#ffc0c8}
+footer{text-align:center;color:#8390a8;font-size:12px;margin:18px}a{color:#a9c5ff}.hp{position:absolute;left:-10000px}
+</style></head>
+<body><main>
+<section class="hero">
+<span class="eyebrow">ШКОЛЬНОЕ МЕРОПРИЯТИЕ</span>
+<h1>TRACKDROP</h1>
+<h2>Школьная дискотека · Школа №78</h2>
+<div class="date">24 декабря</div>
+<p class="muted">Предложи трек, который хотел бы услышать на нашей дискотеке! Заполни заявку — организаторы рассмотрят её перед мероприятием.</p>
+</section>
+<section class="panel" style="margin-top:16px">
+<h2>Отправить музыкальную заявку</h2>
+<form id="requestForm">
+<div class="field"><label for="song">Название песни<span class="req">ОБЯЗАТЕЛЬНО</span></label><input id="song" name="song_title" maxlength="150" required placeholder="Например, Believer"></div>
+<div class="field"><label for="artist">Исполнитель<span class="req">ОБЯЗАТЕЛЬНО</span></label><input id="artist" name="artist" maxlength="150" required placeholder="Например, Imagine Dragons"></div>
+<div class="field"><label for="nickname">Никнейм или имя <span class="muted">(необязательно)</span></label><input id="nickname" name="nickname" maxlength="60" placeholder="Как к тебе обращаться?"></div>
+<div class="field"><label for="comment">Комментарий <span class="muted">(необязательно)</span></label><textarea id="comment" name="comment" maxlength="500" placeholder="Дополнительная информация..."></textarea></div>
+<div class="hp" aria-hidden="true"><label>Не заполняйте это поле<input name="website" tabindex="-1" autocomplete="off"></label></div>
+<div class="rules"><h3>Правила музыкальной модерации</h3><ul>
+<li>Только цензурные версии песен.</li><li>Без мата, нецензурной лексики и оскорблений.</li><li>Без пошлости и неприемлемого содержания.</li><li>Треки должны подходить для школьного мероприятия.</li>
+</ul><p class="muted" style="margin-bottom:0">Все заявки проходят проверку организаторами. Организаторы могут отклонить неподходящую композицию.</p></div>
+<p class="consent">Нажимая кнопку «Отправить заявку», вы автоматически подтверждаете своё согласие с указанными выше правилами музыкальной модерации.</p>
+<button id="submitBtn" type="submit">ОТПРАВИТЬ ЗАЯВКУ</button><div id="message" role="status" aria-live="polite"></div>
+</form></section>
+<footer>TRACKDROP · Музыкальные заявки к школьной дискотеке</footer>
+</main>
+<script>
+const form=document.getElementById('requestForm'),btn=document.getElementById('submitBtn'),msg=document.getElementById('message');
+form.addEventListener('submit',async e=>{
+ e.preventDefault();msg.className='';msg.style.display='none';
+ const fd=new FormData(form),data={song_title:fd.get('song_title'),artist:fd.get('artist'),nickname:fd.get('nickname'),comment:fd.get('comment'),website:fd.get('website')};
+ if(!String(data.song_title).trim()||!String(data.artist).trim()){msg.textContent='Укажи название песни и исполнителя.';msg.className='err';return}
+ btn.disabled=true;btn.textContent='ОТПРАВЛЯЕМ...';
+ try{const r=await fetch('/api/send-request',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const j=await r.json();if(!r.ok||!j.ok)throw new Error(j.error||'Не удалось отправить заявку');msg.textContent=j.message;msg.className='ok';form.reset()}
+ catch(err){msg.textContent=err.message||'Ошибка соединения. Попробуй позже.';msg.className='err'}
+ finally{btn.disabled=false;btn.textContent='ОТПРАВИТЬ ЗАЯВКУ'}
+});
+</script></body></html>
